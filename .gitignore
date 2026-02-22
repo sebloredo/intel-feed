@@ -1,0 +1,43 @@
+# =============================================================================
+# INTEL-FEED — .gitignore
+# =============================================================================
+
+# --- Secrets & credentials ---
+.env
+config.yaml
+config/imessage_config.json
+*.key
+*.pem
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+.venv/
+venv/
+env/
+dist/
+build/
+*.spec
+
+# --- Runtime state & generated data ---
+cache/
+logs/
+reports/
+errors/
+docs/reports/
+
+# Runtime tracking state (which items have been seen/processed)
+config/seen_items.json
+
+# --- OS artifacts ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- IDE ---
+.vscode/
+.idea/
+*.swp
+*.swo

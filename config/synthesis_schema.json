@@ -1,0 +1,46 @@
+{
+  "required_top_level": [
+    "executive_summary",
+    "items",
+    "regions",
+    "source_divergences",
+    "flagged_items",
+    "collection_gaps"
+  ],
+  "optional_top_level": [
+    "generated_utc",
+    "collection_window_hours",
+    "items_processed",
+    "sources_count",
+    "cross_regional_threads"
+  ],
+  "item_required_fields": [
+    "id",
+    "headline",
+    "priority",
+    "primary_region",
+    "sources",
+    "assessment",
+    "assessment_short"
+  ],
+  "item_optional_fields": [
+    "cross_references"
+  ],
+  "valid_priorities": [
+    "critical",
+    "important",
+    "notable",
+    "routine"
+  ],
+  "source_required_fields": [
+    "name",
+    "url",
+    "perspective"
+  ],
+  "region_required_fields": [
+    "name",
+    "tag",
+    "summary",
+    "item_ids"
+  ]
+}

@@ -1,0 +1,17 @@
+# Core dependencies
+anthropic>=0.40.0          # Claude API client
+feedparser>=6.0.0          # RSS/Atom feed parsing
+requests>=2.31.0           # HTTP requests for scraping
+beautifulsoup4>=4.12.0     # HTML parsing
+pyyaml>=6.0                # Config file parsing
+python-dotenv>=1.0.0       # Load secrets from .env file
+lxml>=5.0.0                # Fast XML/HTML parser (used by feedparser + bs4)
+
+# Scheduling (for --schedule mode)
+apscheduler>=3.10.0        # Cron-like job scheduling
+
+# Optional: Telegram collection (uncomment when ready)
+# telethon>=1.36.0          # Telegram API client
+
+# Optional: Better language detection
+# langdetect>=1.0.9         # Automatic language detection

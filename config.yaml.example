@@ -1,0 +1,873 @@
+# =============================================================================
+# INTELLIGENCE FEED AGGREGATOR - CONFIGURATION TEMPLATE
+# =============================================================================
+# Copy this file to config.yaml and fill in your credentials.
+# NEVER commit config.yaml to git — it contains your API keys.
+# =============================================================================
+
+# --- API Keys & Credentials ---
+api:
+  anthropic_api_key: "your-anthropic-api-key-here"
+  processing_model: "claude-sonnet-4-5-20250929"   # per-item extraction (cheaper)
+  synthesis_model: "claude-opus-4-6"                # final report synthesis (smarter)
+
+# --- Email Delivery ---
+email:
+  enabled: true
+  smtp_server: "smtp.gmail.com"
+  smtp_port: 587
+  use_tls: true
+  sender_email: "you@gmail.com"         # Set your Gmail address
+  sender_password: "xxxx xxxx xxxx xxxx" # Gmail App Password (not your login password)
+  recipient_email: "you@gmail.com"       # Where to send the digest
+
+# --- Schedule ---
+schedule:
+  # How often to run the full pipeline (in hours)
+  interval_hours: 12
+  fixed_times: ["08:00", "20:00"]  # UTC
+
+# --- Report Settings ---
+report:
+  output_dir: "./reports"
+  format: "markdown"  # markdown or html
+  # Collection window: how far back to look for new items (in hours)
+  collection_window_hours: 12
+  # Max items per source per collection cycle
+  max_items_per_source: 10
+  # Report sections to include
+  sections:
+    - "executive_summary"
+    - "top_developments_by_region"
+    - "source_divergences"
+    - "flagged_items"
+    - "raw_items_appendix"
+
+# --- X / Twitter API (Optional) ---
+x_api:
+  bearer_token: "your-x-bearer-token-here"
+  # Max tweets per account per collection cycle
+  max_tweets_per_account: 8
+  # Only collect original tweets (skip pure retweets to reduce noise)
+  skip_retweets: false
+  skip_replies: true
+
+# --- Telegram (Optional) ---
+# telegram:
+#   api_id: 12345678
+#   api_hash: "your_api_hash"
+#   phone: "+1XXXXXXXXXX"
+
+# --- Regions (for report organization) ---
+regions:
+  - name: "OSINT (General)"
+    tag: "osint_general"
+  - name: "Russia / Ukraine / Eastern Europe"
+    tag: "russia_ukraine"
+  - name: "Middle East"
+    tag: "iran_mideast"
+  - name: "Syria"
+    tag: "syria"
+  - name: "Africa"
+    tag: "africa"
+  - name: "Latin America"
+    tag: "latam"
+  - name: "China / Taiwan / Indo-Pacific"
+    tag: "china_indopacific"
+  - name: "Aviation & Military Movements"
+    tag: "aviation_milmov"
+  - name: "Maritime & Shipping"
+    tag: "maritime"
+  - name: "Cyber / Tech / Malware"
+    tag: "cyber_tech"
+  - name: "Defense Visuals & IMINT"
+    tag: "defense_visuals"
+  - name: "Internet / Censorship & Infrastructure"
+    tag: "internet_censorship"
+  - name: "Epstein & Elite Networks"
+    tag: "epstein"
+  - name: "US Protest / Citizen Journalism"
+    tag: "us_protest"
+  - name: "Domestic / Homeland"
+    tag: "domestic"
+  - name: "Global South / Non-Aligned"
+    tag: "global_south"
+
+# =============================================================================
+# SOURCE REGISTRY
+# =============================================================================
+# Each source has:
+#   name:         Display name
+#   type:         rss | scrape | telegram | x_api (collection method)
+#   endpoint:     URL, RSS feed, Telegram channel, or X handle
+#   regions:      List of region tags this source covers
+#   perspective:  western_allied | adversarial | independent | non_western
+#   reliability:  high | medium | low (your assessment)
+#   framing_note: Brief note for the LLM about how to read this source
+#   enabled:      true/false
+# =============================================================================
+
+sources:
+
+  # ---------------------------------------------------------------------------
+  # WESTERN / ALLIED OSINT & ANALYSIS
+  # ---------------------------------------------------------------------------
+  - name: "Bellingcat"
+    type: rss
+    endpoint: "https://www.bellingcat.com/feed/"
+    regions: ["russia_ukraine", "iran_mideast"]
+    perspective: western_allied
+    reliability: high
+    framing_note: "Western OSINT collective. Rigorous methodology, pro-transparency bias. Gold standard for verification."
+    enabled: true
+
+  - name: "War on the Rocks"
+    type: rss
+    endpoint: "https://warontherocks.com/feed/"
+    regions: ["russia_ukraine", "china_indopacific", "iran_mideast"]
+    perspective: western_allied
+    reliability: high
+    framing_note: "US defense/strategy publication. Academic-adjacent, generally hawkish but intellectually serious."
+    enabled: true
+
+  - name: "The Cipher Brief"
+    type: rss
+    endpoint: "https://www.thecipherbrief.com/feed"
+    regions: ["russia_ukraine", "china_indopacific", "iran_mideast", "cyber_tech"]
+    perspective: western_allied
+    reliability: high
+    framing_note: "IC-adjacent analysis. Former intel officers contribute. Good for understanding US intelligence community framing."
+    enabled: true
+
+  - name: "Lawfare"
+    type: rss
+    endpoint: "https://www.lawfaremedia.org/feed"
+    regions: ["domestic", "cyber_tech", "russia_ukraine"]
+    perspective: western_allied
+    reliability: high
+    framing_note: "National security legal analysis. Brookings-adjacent. Useful for legal/policy implications of intelligence matters."
+    enabled: true
+
+  - name: "Just Security"
+    type: rss
+    endpoint: "https://www.justsecurity.org/feed/"
+    regions: ["domestic", "russia_ukraine", "iran_mideast"]
+    perspective: western_allied
+    reliability: high
+    framing_note: "NYU Law national security forum. Center-left but rigorous. Good for legal frameworks."
+    enabled: true
+
+  - name: "CRS Reports (EveryCRSReport)"
+    type: rss
+    endpoint: "https://www.everycrsreport.com/rss/newest.xml"
+    regions: ["russia_ukraine", "china_indopacific", "iran_mideast", "domestic"]
+    perspective: western_allied
+    reliability: high
+    framing_note: "Congressional Research Service. Nonpartisan US government analysis. Highly reliable factual reporting."
+    enabled: true
+
+  - name: "CSIS"
+    type: rss
+    endpoint: "https://www.csis.org/analysis/feed"
+    regions: ["china_indopacific", "russia_ukraine", "iran_mideast"]
+    perspective: western_allied
+    reliability: high
+    framing_note: "Center for Strategic and International Studies. Mainstream US foreign policy establishment."
+    enabled: true
+
+  - name: "Jamestown Foundation"
+    type: rss
+    endpoint: "https://jamestown.org/feed/"
+    regions: ["russia_ukraine", "china_indopacific"]
+    perspective: western_allied
+    reliability: high
+    framing_note: "Specializes in Russia and China analysis. Generally hawkish. Strong regional expertise."
+    enabled: true
+
+  - name: "IISS"
+    type: rss
+    endpoint: "https://www.iiss.org/publications/feed"
+    regions: ["russia_ukraine", "china_indopacific", "iran_mideast"]
+    perspective: western_allied
+    reliability: high
+    framing_note: "International Institute for Strategic Studies (London). Authoritative defense/security analysis."
+    enabled: true
+
+  # ---------------------------------------------------------------------------
+  # ADVERSARIAL / NON-WESTERN SOURCES
+  # ---------------------------------------------------------------------------
+  - name: "Rybar (Telegram)"
+    type: telegram
+    endpoint: "rybar_force"
+    regions: ["russia_ukraine"]
+    perspective: adversarial
+    reliability: medium
+    framing_note: "Pro-Russian military blogger. Genuine operational detail but filtered through patriotic Russian lens. Cross-reference with Western OSINT."
+    enabled: true
+
+  - name: "Colonel Cassad (Telegram)"
+    type: telegram
+    endpoint: "boris_rozhin"
+    regions: ["russia_ukraine"]
+    perspective: adversarial
+    reliability: medium
+    framing_note: "Russian mil-blogger aggregator. Pulls from multiple sides. Useful for triangulation despite pro-Russian lean."
+    enabled: true
+
+  - name: "Fighterbomber (Telegram)"
+    type: telegram
+    endpoint: "fighter_bomber"
+    regions: ["russia_ukraine"]
+    perspective: adversarial
+    reliability: medium
+    framing_note: "Russian aviation-focused mil-blogger. More candid than official Russian MoD sources. Operational detail on VKS."
+    enabled: true
+
+  - name: "Conflict Intelligence Team (CIT)"
+    type: telegram
+    endpoint: "caboratorium"
+    regions: ["russia_ukraine"]
+    perspective: independent
+    reliability: high
+    framing_note: "Actually pro-Ukrainian OSINT but Russian-language. Rigorous methodology. Independent investigators, not state-affiliated."
+    enabled: true
+
+  - name: "Meduza"
+    type: rss
+    endpoint: "https://meduza.io/rss/all"
+    regions: ["russia_ukraine"]
+    perspective: independent
+    reliability: high
+    framing_note: "Russian-language independent media (exiled, anti-Kremlin). Important distinction: critical of Putin, not Western-funded propaganda. Serious journalism."
+    enabled: true
+
+  - name: "Kommersant"
+    type: scrape
+    endpoint: "https://www.kommersant.ru/RSS/news.xml"
+    regions: ["russia_ukraine"]
+    perspective: adversarial
+    reliability: medium
+    framing_note: "Russian business/political daily. Operates within Kremlin constraints but more factual than state TV. Economic/political signal."
+    enabled: true
+
+  - name: "Global Times"
+    type: rss
+    endpoint: "https://www.globaltimes.cn/rss/outbrain.xml"
+    regions: ["china_indopacific"]
+    perspective: adversarial
+    reliability: low
+    framing_note: "CCP-adjacent tabloid. Mostly noise BUT useful for reading what Beijing wants projected. The propaganda IS the signal."
+    enabled: true
+
+  - name: "Guancha (观察者网)"
+    type: scrape
+    endpoint: "https://www.guancha.cn/"
+    regions: ["china_indopacific"]
+    perspective: adversarial
+    reliability: medium
+    framing_note: "Chinese nationalist but has genuine intellectual content. Where Chinese public intellectuals like Hu Wei publish. Nationalist framing with analytical substance."
+    enabled: true
+
+  - name: "Sina Military (新浪军事)"
+    type: scrape
+    endpoint: "https://mil.news.sina.com.cn/"
+    regions: ["china_indopacific"]
+    perspective: adversarial
+    reliability: medium
+    framing_note: "PLA-adjacent military commentary. Useful for reading Chinese military thinking and capability claims."
+    enabled: true
+
+  - name: "Caixin"
+    type: scrape
+    endpoint: "https://www.caixin.com/"
+    regions: ["china_indopacific"]
+    perspective: independent
+    reliability: high
+    framing_note: "Chinese financial/economic reporting. Relatively trustworthy even under CCP constraints. Best available source for Chinese economic data."
+    enabled: true
+
+  - name: "Liberty Times (自由時報)"
+    type: scrape
+    endpoint: "https://www.ltn.com.tw/"
+    regions: ["china_indopacific"]
+    perspective: non_western
+    reliability: medium
+    framing_note: "Taiwanese media, pan-Green (DPP-leaning). Gives you the pro-independence side of Taiwanese domestic politics."
+    enabled: true
+
+  - name: "UDN (聯合報)"
+    type: scrape
+    endpoint: "https://udn.com/news/index"
+    regions: ["china_indopacific"]
+    perspective: non_western
+    reliability: medium
+    framing_note: "Taiwanese media, pan-Blue (KMT-leaning). Gives you the cross-strait engagement side. Pair with Liberty Times for full picture."
+    enabled: true
+
+  - name: "Tasnim News Agency"
+    type: scrape
+    endpoint: "https://www.tasnimnews.com/en"
+    regions: ["iran_mideast"]
+    perspective: adversarial
+    reliability: low
+    framing_note: "Iranian state-adjacent (IRGC-linked). Propaganda, but signals what Tehran/IRGC wants projected. The framing IS the intelligence."
+    enabled: true
+
+  - name: "PressTV"
+    type: rss
+    endpoint: "https://www.presstv.ir/RSS"
+    regions: ["iran_mideast"]
+    perspective: adversarial
+    reliability: low
+    framing_note: "Iranian state English-language media. Pure propaganda but useful for official Iranian narrative positioning."
+    enabled: true
+
+  - name: "Al-Monitor"
+    type: rss
+    endpoint: "https://www.al-monitor.com/rss"
+    regions: ["iran_mideast"]
+    perspective: independent
+    reliability: high
+    framing_note: "Independent Middle East news. Serious, credible journalism. Best single source for Iran/Gulf/Levant."
+    enabled: true
+
+  - name: "Middle East Eye"
+    type: rss
+    endpoint: "https://www.middleeasteye.net/rss"
+    regions: ["iran_mideast"]
+    perspective: non_western
+    reliability: medium
+    framing_note: "Qatar-adjacent lean but solid reporting. Non-Western framing on Middle East events. Good complement to Western outlets."
+    enabled: true
+
+  # ---------------------------------------------------------------------------
+  # GLOBAL SOUTH / NON-ALIGNED
+  # ---------------------------------------------------------------------------
+  - name: "Al Jazeera English"
+    type: rss
+    endpoint: "https://www.aljazeera.com/xml/rss/all.xml"
+    regions: ["iran_mideast", "global_south"]
+    perspective: non_western
+    reliability: medium
+    framing_note: "Qatar-funded but genuinely useful for non-Western framing. Not garbage, just different perspective. Strong investigative unit."
+    enabled: true
+
+  - name: "The Hindu"
+    type: rss
+    endpoint: "https://www.thehindu.com/news/international/feeder/default.rss"
+    regions: ["global_south", "china_indopacific"]
+    perspective: non_western
+    reliability: medium
+    framing_note: "Indian newspaper. India's strategic perspective on Indo-Pacific and South Asia. Non-aligned framing often diverges from Washington."
+    enabled: true
+
+  - name: "Nikkei Asia"
+    type: rss
+    endpoint: "https://asia.nikkei.com/rss"
+    regions: ["china_indopacific", "global_south"]
+    perspective: non_western
+    reliability: high
+    framing_note: "Japan's view on Indo-Pacific. Often diverges meaningfully from US framing. Strong economic/trade coverage of Asia."
+    enabled: true
+
+  # ---------------------------------------------------------------------------
+  # CYBER / TECH SPECIFIC
+  # ---------------------------------------------------------------------------
+  - name: "Krebs on Security"
+    type: rss
+    endpoint: "https://krebsonsecurity.com/feed/"
+    regions: ["cyber_tech"]
+    perspective: western_allied
+    reliability: high
+    framing_note: "Brian Krebs. Top-tier cybersecurity journalism. Breaking cyber threat intelligence."
+    enabled: true
+
+  - name: "The Record (Recorded Future)"
+    type: rss
+    endpoint: "https://therecord.media/feed"
+    regions: ["cyber_tech"]
+    perspective: western_allied
+    reliability: high
+    framing_note: "Recorded Future's news arm. Threat intelligence focused. Good for APT tracking and cyber operations."
+    enabled: true
+
+  - name: "CISA Alerts"
+    type: rss
+    endpoint: "https://www.cisa.gov/news.xml"
+    regions: ["cyber_tech", "domestic"]
+    perspective: western_allied
+    reliability: high
+    framing_note: "US Cybersecurity and Infrastructure Security Agency. Official US government cyber alerts and advisories."
+    enabled: true
+
+  # ===========================================================================
+  # X / TWITTER SOURCES
+  # ===========================================================================
+  # Requires X API Bearer Token in x_api.bearer_token above.
+  # Endpoint = Twitter handle (without @).
+  # ===========================================================================
+
+  # ---------------------------------------------------------------------------
+  # OSINT (GENERAL) — broad high-signal aggregators
+  # ---------------------------------------------------------------------------
+  - name: "Faytuks"
+    type: x_api
+    endpoint: "Faytuks"
+    regions: ["osint_general"]
+    perspective: independent
+    reliability: medium
+    framing_note: "Fast breaking news aggregator. High overlap with other OSINT accounts but useful for speed. Neutral framing."
+    enabled: true
+
+  - name: "Faytuks Network"
+    type: x_api
+    endpoint: "FaytuksNetwork"
+    regions: ["osint_general"]
+    perspective: independent
+    reliability: medium
+    framing_note: "Network extension of Faytuks. Same speed-first approach. Some redundancy with main account."
+    enabled: true
+
+  - name: "Thomas van Linge"
+    type: x_api
+    endpoint: "ThomasVLinge"
+    regions: ["osint_general", "syria", "latam"]
+    perspective: independent
+    reliability: high
+    framing_note: "Broad conflict mapping and analysis. Opposition-leaning. High depth, covers multiple theaters."
+    enabled: true
+
+  - name: "NEET Intel"
+    type: x_api
+    endpoint: "neetintel"
+    regions: ["osint_general", "aviation_milmov"]
+    perspective: independent
+    reliability: high
+    framing_note: "US military radio communications monitoring niche. Highly unique source — no one else does this consistently."
+    enabled: true
+
+  - name: "Schizo Intel"
+    type: x_api
+    endpoint: "schizointel"
+    regions: ["osint_general"]
+    perspective: western_allied
+    reliability: medium
+    framing_note: "Broad military intelligence aggregator. Speculative at times, Western-leaning. Cross-reference high-impact claims."
+    enabled: true
+
+  - name: "AZ Intel"
+    type: x_api
+    endpoint: "AZ_Intel_"
+    regions: ["osint_general", "domestic"]
+    perspective: independent
+    reliability: medium
+    framing_note: "Fast global/US breaking news aggregator. Good for early signal detection on emerging events."
+    enabled: true
+
+  # ---------------------------------------------------------------------------
+  # OSINT (RUSSIA / UKRAINE)
+  # ---------------------------------------------------------------------------
+  - name: "Rybar (English)"
+    type: x_api
+    endpoint: "rybar_en"
+    regions: ["russia_ukraine"]
+    perspective: adversarial
+    reliability: medium
+    framing_note: "Pro-Russian military blogger English feed. Genuine operational detail and maps, filtered through patriotic Russian lens. Cross-reference with Western OSINT."
+    enabled: true
+
+  - name: "Tendar"
+    type: x_api
+    endpoint: "tendar"
+    regions: ["russia_ukraine"]
+    perspective: western_allied
+    reliability: high
+    framing_note: "Pro-Western/Ukrainian, detailed anti-invasion coverage. Strong on operational details from Ukrainian side."
+    enabled: true
+
+  - name: "OAlexanderDK"
+    type: x_api
+    endpoint: "OalexanderDK"
+    regions: ["russia_ukraine"]
+    perspective: independent
+    reliability: high
+    framing_note: "Independent with slight Western lean. High rigor, careful sourcing. One of the more reliable Russia/Ukraine accounts."
+    enabled: true
+
+  - name: "MarQs"
+    type: x_api
+    endpoint: "MarQs__"
+    regions: ["russia_ukraine"]
+    perspective: western_allied
+    reliability: medium
+    framing_note: "Pro-Ukrainian news aggregator. Useful for Ukrainian-side reporting but verify independently."
+    enabled: true
+
+  - name: "Clément Molin"
+    type: x_api
+    endpoint: "clement_molin"
+    regions: ["russia_ukraine", "defense_visuals"]
+    perspective: independent
+    reliability: high
+    framing_note: "Maps and fortification analysis. Independent, high-quality geospatial work on frontline positions."
+    enabled: true
+
+  - name: "OSINT Technical"
+    type: x_api
+    endpoint: "Osinttechnical"
+    regions: ["russia_ukraine", "defense_visuals"]
+    perspective: western_allied
+    reliability: high
+    framing_note: "Weapons identification and visual intelligence. Pro-Western. Keep for visuals and equipment ID — top tier for IMINT."
+    enabled: true
+
+  # ---------------------------------------------------------------------------
+  # OSINT (MIDDLE EAST)
+  # ---------------------------------------------------------------------------
+  - name: "Barak Ravid"
+    type: x_api
+    endpoint: "BarakRavid"
+    regions: ["iran_mideast"]
+    perspective: western_allied
+    reliability: high
+    framing_note: "Israeli journalist, Axios. Diplomatic gold — breaks Israel/Gulf/Iran diplomacy stories. Mainstream Israeli perspective."
+    enabled: true
+
+  - name: "Levent Kemal"
+    type: x_api
+    endpoint: "leventkemaI"
+    regions: ["iran_mideast", "syria"]
+    perspective: independent
+    reliability: high
+    framing_note: "Middle East and Turkey security journalist. Independent, high-quality. Covers cross-border dynamics well."
+    enabled: true
+
+  - name: "Adelph X (no_itsmyturn)"
+    type: x_api
+    endpoint: "no_itsmyturn"
+    regions: ["iran_mideast"]
+    perspective: adversarial
+    reliability: medium
+    framing_note: "Pro-Iran OSINT account. Tracks Iranian military activity and Middle East developments from Tehran-sympathetic perspective. Useful counterpoint to Israeli/Western sources."
+    enabled: true
+
+  - name: "Saladin Al-Dronni"
+    type: x_api
+    endpoint: "SaladinAlDronni"
+    regions: ["iran_mideast", "africa"]
+    perspective: independent
+    reliability: high
+    framing_note: "AQ/ISIS/GWOT network tracking specialist. Independent. High value for jihadi network mapping and counterterrorism."
+    enabled: true
+
+  - name: "mqudsi"
+    type: x_api
+    endpoint: "mqudsi"
+    regions: ["iran_mideast", "syria"]
+    perspective: non_western
+    reliability: medium
+    framing_note: "Palestine/Syria focus. Activist, pro-Palestinian perspective. Useful for non-Western framing of ME events."
+    enabled: true
+
+  - name: "Rybar MENA"
+    type: x_api
+    endpoint: "rybar_mena"
+    regions: ["iran_mideast", "africa"]
+    perspective: adversarial
+    reliability: medium
+    framing_note: "Rybar's MENA-focused feed. Pro-Russian adversarial view of Middle East and North Africa developments."
+    enabled: true
+
+  # ---------------------------------------------------------------------------
+  # OSINT (SYRIA)
+  # ---------------------------------------------------------------------------
+  - name: "QalaatAlMudiq"
+    type: x_api
+    endpoint: "QalaatAlMudiq"
+    regions: ["syria", "iran_mideast"]
+    perspective: independent
+    reliability: high
+    framing_note: "Syria mapping and fact-checking. Independent, covers all sides. Top-tier Syria OSINT — gold standard."
+    enabled: true
+
+  - name: "Wladimir van Wilgenburg"
+    type: x_api
+    endpoint: "vvanwilgenburg"
+    regions: ["syria"]
+    perspective: independent
+    reliability: high
+    framing_note: "Syrian Kurds expert journalist. Independent with pro-Kurdish lean. Cited by major outlets. Best source on SDF/Kurdish dynamics."
+    enabled: true
+
+  # ---------------------------------------------------------------------------
+  # OSINT (AFRICA)
+  # ---------------------------------------------------------------------------
+  - name: "AfriME OSINT"
+    type: x_api
+    endpoint: "AfriMEOSINT"
+    regions: ["africa", "iran_mideast"]
+    perspective: independent
+    reliability: medium
+    framing_note: "Africa and Middle East geopolitics OSINT. Independent. Covers areas most Western OSINT accounts ignore."
+    enabled: true
+
+  - name: "Brant Philip"
+    type: x_api
+    endpoint: "BrantPhilip_"
+    regions: ["africa"]
+    perspective: independent
+    reliability: high
+    framing_note: "West and East Africa jihadist group tracking. High depth on Sahel, Somalia, Mozambique insurgencies."
+    enabled: true
+
+  - name: "fabsenbln"
+    type: x_api
+    endpoint: "fabsenbln"
+    regions: ["africa", "aviation_milmov"]
+    perspective: independent
+    reliability: medium
+    framing_note: "West Africa aviation, military movements, and terrorism tracking. Good complement to Brant Philip."
+    enabled: true
+
+  # ---------------------------------------------------------------------------
+  # OSINT (LATAM)
+  # ---------------------------------------------------------------------------
+  - name: "ConflictsW"
+    type: x_api
+    endpoint: "ConflictsW"
+    regions: ["latam", "osint_general"]
+    perspective: independent
+    reliability: medium
+    framing_note: "Venezuela-focused conflicts and OSINT. Independent. One of few consistent LatAm OSINT accounts."
+    enabled: true
+
+  - name: "SA Defensa"
+    type: x_api
+    endpoint: "SA_Defensa"
+    regions: ["latam"]
+    perspective: independent
+    reliability: high
+    framing_note: "Standout LatAm military/defense analyst. Maps, movements, Venezuela focus. High-quality regional coverage."
+    enabled: true
+
+  # ---------------------------------------------------------------------------
+  # OSINT (ASIA / CHINA)
+  # ---------------------------------------------------------------------------
+  - name: "PLA Military Updates"
+    type: x_api
+    endpoint: "PLA_MilitaryUpd"
+    regions: ["china_indopacific"]
+    perspective: adversarial
+    reliability: medium
+    framing_note: "Pro-PLA content. Useful signal of what Beijing wants projected on military capabilities. Adversarial framing IS the intelligence."
+    enabled: true
+
+  - name: "tangonoonep35"
+    type: x_api
+    endpoint: "tangonoonep35"
+    regions: ["china_indopacific", "maritime"]
+    perspective: independent
+    reliability: medium
+    framing_note: "Chinese military and navy monitoring. Tracks PLAN movements and exercises."
+    enabled: true
+
+  # ---------------------------------------------------------------------------
+  # AVIATION & MILITARY MOVEMENTS
+  # ---------------------------------------------------------------------------
+  - name: "Evergreen Intel (vcdgf555)"
+    type: x_api
+    endpoint: "vcdgf555"
+    regions: ["aviation_milmov"]
+    perspective: independent
+    reliability: high
+    framing_note: "Flight tracking intelligence. Media-cited, independent. Real-time military aviation movement tracking."
+    enabled: true
+
+  - name: "The Intel Frog"
+    type: x_api
+    endpoint: "TheIntelFrog"
+    regions: ["aviation_milmov"]
+    perspective: western_allied
+    reliability: medium
+    framing_note: "Military aircraft movement tracking. Western-leaning. Good for NATO/allied aviation activity."
+    enabled: true
+
+  - name: "Armchair Admiral"
+    type: x_api
+    endpoint: "armchairadml"
+    regions: ["aviation_milmov", "maritime"]
+    perspective: western_allied
+    reliability: high
+    framing_note: "Naval and air OSINT. Pro-Western. Strong on fleet movements and naval operations."
+    enabled: true
+
+  - name: "EISN Spotter"
+    type: x_api
+    endpoint: "EISNspotter"
+    regions: ["aviation_milmov"]
+    perspective: independent
+    reliability: medium
+    framing_note: "Military aircraft spotting. Neutral/hobbyist community. Good for confirming movements spotted by others."
+    enabled: true
+
+  - name: "The Bald Geek"
+    type: x_api
+    endpoint: "thebaldgeek"
+    regions: ["aviation_milmov"]
+    perspective: independent
+    reliability: high
+    framing_note: "ACARS and satellite communications decoding. Niche technical source — highly unique. Nobody else does this."
+    enabled: true
+
+  - name: "r4streando"
+    type: x_api
+    endpoint: "r4streando"
+    regions: ["aviation_milmov", "maritime"]
+    perspective: independent
+    reliability: medium
+    framing_note: "AIS/ACARS/ADS-B multi-domain tracking. Technical. Good for cross-referencing air and sea movements."
+    enabled: true
+
+  # ---------------------------------------------------------------------------
+  # MARITIME & SHIPPING
+  # ---------------------------------------------------------------------------
+  - name: "Sal Mercogliano"
+    type: x_api
+    endpoint: "mercoglianos"
+    regions: ["maritime"]
+    perspective: independent
+    reliability: high
+    framing_note: "Shipping expert and professor. Independent, top quality. Best single source for maritime/shipping intelligence."
+    enabled: true
+
+  - name: "Steffan Watkins"
+    type: x_api
+    endpoint: "steffanwatkins"
+    regions: ["maritime", "aviation_milmov"]
+    perspective: independent
+    reliability: high
+    framing_note: "Ship and plane tracking specialist. Independent. Satellite-level detail on maritime movements."
+    enabled: true
+
+  - name: "SONARROW OSINT"
+    type: x_api
+    endpoint: "SONARROW_OSINT"
+    regions: ["maritime"]
+    perspective: independent
+    reliability: high
+    framing_note: "Shadow fleet and sanctions-evading tanker tracking. Independent. Critical for Russian oil sanctions monitoring."
+    enabled: true
+
+  # ---------------------------------------------------------------------------
+  # CYBER / TECH / MALWARE
+  # ---------------------------------------------------------------------------
+  - name: "vx-underground"
+    type: x_api
+    endpoint: "vxunderground"
+    regions: ["cyber_tech", "epstein"]
+    perspective: independent
+    reliability: high
+    framing_note: "Malware research and underground threat intelligence. Speculative/tech perspective. Also covers Epstein document dumps and data leaks."
+    enabled: true
+
+  - name: "vmfunc"
+    type: x_api
+    endpoint: "vmfunc"
+    regions: ["cyber_tech"]
+    perspective: independent
+    reliability: high
+    framing_note: "Low-level security research and exploit analysis. Technical niche. High signal on zero-days and vulnerability research."
+    enabled: true
+
+  # ---------------------------------------------------------------------------
+  # DEFENSE VISUALS & IMINT
+  # ---------------------------------------------------------------------------
+  - name: "Defence Geek"
+    type: x_api
+    endpoint: "DefenceGeek"
+    regions: ["defense_visuals", "russia_ukraine"]
+    perspective: western_allied
+    reliability: high
+    framing_note: "High-quality defense maps and visual intelligence. Western-leaning. Keep for visual products."
+    enabled: true
+
+  - name: "Ian Ellis Jones"
+    type: x_api
+    endpoint: "ianellisjones"
+    regions: ["defense_visuals", "maritime"]
+    perspective: independent
+    reliability: high
+    framing_note: "High-quality conflict imagery and fleet visuals. Special visual content producer. Keep for IMINT value."
+    enabled: true
+
+  # ---------------------------------------------------------------------------
+  # INTERNET / CENSORSHIP & INFRASTRUCTURE
+  # ---------------------------------------------------------------------------
+  - name: "NetBlocks"
+    type: x_api
+    endpoint: "netblocks"
+    regions: ["internet_censorship"]
+    perspective: independent
+    reliability: high
+    framing_note: "Internet shutdowns and censorship monitoring. Independent, digital-rights focused. Critical infrastructure intelligence."
+    enabled: true
+
+  # ---------------------------------------------------------------------------
+  # EPSTEIN & ELITE NETWORKS
+  # ---------------------------------------------------------------------------
+  - name: "Furbeti"
+    type: x_api
+    endpoint: "Furbeti"
+    regions: ["epstein"]
+    perspective: independent
+    reliability: medium
+    framing_note: "Independent Epstein/elite networks researcher. Speculative territory but high depth for this niche. Cross-reference claims."
+    enabled: true
+
+  # ---------------------------------------------------------------------------
+  # US PROTEST / LIVE CITIZEN JOURNALISM
+  # ---------------------------------------------------------------------------
+  - name: "Popular Front"
+    type: x_api
+    endpoint: "PopularFront_"
+    regions: ["us_protest", "osint_general"]
+    perspective: non_western
+    reliability: medium
+    framing_note: "Independent/left geopolitics and frontline coverage. Critical/anti-imperialist perspective. Valuable for domestic framing divergence."
+    enabled: true
+
+  - name: "Scooter Caster NY"
+    type: x_api
+    endpoint: "ScooterCasterNY"
+    regions: ["us_protest"]
+    perspective: non_western
+    reliability: medium
+    framing_note: "Live on-scene protest coverage, NYC-focused. Left-leaning citizen journalism. Great for domestic framing contrast vs MSM."
+    enabled: true
+
+  - name: "BG On The Scene"
+    type: x_api
+    endpoint: "BGOnTheScene"
+    regions: ["us_protest"]
+    perspective: non_western
+    reliability: medium
+    framing_note: "Live protest and unrest coverage. Left-leaning citizen journalism. Raw ground-level perspective."
+    enabled: true
+
+  - name: "Ford Fisher"
+    type: x_api
+    endpoint: "FordFisher"
+    regions: ["us_protest"]
+    perspective: non_western
+    reliability: medium
+    framing_note: "Live protest and political event coverage. Citizen journalist. Documents what MSM cameras miss."
+    enabled: false
+
+  - name: "Ventura Report"
+    type: x_api
+    endpoint: "VenturaReport"
+    regions: ["us_protest"]
+    perspective: non_western
+    reliability: medium
+    framing_note: "Live protest coverage and independent reporting. Left-leaning. Good for domestic event divergence analysis."
+    enabled: false
